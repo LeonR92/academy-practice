@@ -1,0 +1,3 @@
+- user table, course table, module table, lessons
+- quiz?
+- RBAC
