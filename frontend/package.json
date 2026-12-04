@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && touch ../backend/internal/web/dist/.gitkeep",
     "preview": "vite preview"
   },
   "devDependencies": {

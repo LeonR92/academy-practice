@@ -2,9 +2,11 @@ package main
 
 import (
 	"backend/internal/server"
+	"backend/internal/web"
 	database "backend/shared"
 	"log"
 	"net/http"
+	"os"
 )
 
 func main() {
@@ -22,8 +24,18 @@ func main() {
 		log.Fatal("Migration failed: ", err)
 	}
 
-	log.Println("Server running on :8080")
-	if err := http.ListenAndServe(":8080", server.NewRouter(db)); err != nil {
+	addr := ":8080"
+	if v := os.Getenv("ADDR"); v != "" {
+		addr = v
+	}
+
+	// API under /api/, everything else is the embedded frontend.
+	root := http.NewServeMux()
+	root.Handle("/api/", server.NewRouter(db))
+	root.Handle("/", web.Handler())
+
+	log.Println("Server running on", addr)
+	if err := http.ListenAndServe(addr, root); err != nil {
 		log.Println(err)
 	}
 }
