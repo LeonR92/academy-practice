@@ -8,8 +8,7 @@ import (
 // createUser is a seed helper: it creates a user through the API and returns its id.
 func createUser(c *client, name, email string) int {
 	c.t.Helper()
-	r := c.expect(c.post("/users", map[string]any{"name": name, "email": email}), 201)
-	return int(r.Obj()["id"].(float64))
+	return c.create("/users", map[string]any{"name": name, "email": email})
 }
 
 func userPath(id int) string { return fmt.Sprintf("/users/%d", id) }

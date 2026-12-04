@@ -3,7 +3,8 @@
 package integration
 
 import (
-	"backend/internal/server"
+	"backend/internal/router"
+	"backend/migrations"
 	"backend/shared"
 	"bytes"
 	"database/sql"
@@ -30,11 +31,11 @@ func newClient(t *testing.T) *client {
 	}
 	sqlDB, _ := db.DB()
 	sqlDB.SetMaxOpenConns(1) // every connection would otherwise get its own empty :memory: DB
-	if err := db.AutoMigrate(server.Models...); err != nil {
+	if err := migrations.Up(sqlDB); err != nil {
 		t.Fatal(err)
 	}
 
-	srv := httptest.NewServer(server.NewRouter(db))
+	srv := httptest.NewServer(router.NewRouter(db))
 	t.Cleanup(func() {
 		srv.Close()
 		sqlDB.Close()
@@ -65,6 +66,9 @@ func (r response) JSON() any {
 	return v
 }
 
+// ID returns the "id" field of a JSON object body.
+func (r response) ID() int { return int(r.Obj()["id"].(float64)) }
+
 // Obj decodes the body as a JSON object.
 func (r response) Obj() map[string]any { return r.JSON().(map[string]any) }
 
@@ -75,7 +79,7 @@ func (r response) List() []any { return r.JSON().([]any) }
 // string (raw JSON), a map/struct (encoded as JSON) or nil.
 func (c *client) do(method, path string, body any) response {
 	c.t.Helper()
-	return c.doRaw(method, server.APIPrefix+path, body)
+	return c.doRaw(method, router.APIPrefix+path, body)
 }
 
 // doRaw is like do but without adding the API prefix.
@@ -115,6 +119,12 @@ func (c *client) get(path string) response          { return c.do("GET", path, n
 func (c *client) post(path string, b any) response  { return c.do("POST", path, b) }
 func (c *client) patch(path string, b any) response { return c.do("PATCH", path, b) }
 func (c *client) delete(path string) response       { return c.do("DELETE", path, nil) }
+
+// create POSTs body to path, expects 201 and returns the new id.
+func (c *client) create(path string, body any) int {
+	c.t.Helper()
+	return c.expect(c.post(path, body), 201).ID()
+}
 
 // expect fails the test unless the status matches.
 func (c *client) expect(r response, want int) response {

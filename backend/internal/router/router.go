@@ -1,8 +1,10 @@
-// Package server builds the HTTP router. It lives outside package main
+// Package router builds the HTTP router. It lives outside package main
 // so that integration tests can import it.
-package server
+package router
 
 import (
+	"backend/internal/courses"
+	"backend/internal/enrollments"
 	"backend/internal/users"
 	"backend/shared"
 	"net/http"
@@ -23,7 +25,8 @@ func NewRouter(db *gorm.DB) http.Handler {
 
 	mux.HandleFunc("GET "+APIPrefix+"/health", healthHandler)
 	users.RegisterRoutes(mux, APIPrefix, db)
-	// courses.RegisterRoutes(mux, APIPrefix, db)
+	courses.RegisterRoutes(mux, APIPrefix, db)
+	enrollments.RegisterRoutes(mux, APIPrefix, db)
 
 	return mux
 }

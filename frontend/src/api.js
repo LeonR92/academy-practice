@@ -14,9 +14,17 @@ async function request(method, path, body) {
   return res.status === 204 ? null : res.json()
 }
 
-export const users = {
-  list: () => request('GET', '/users'),
-  create: (u) => request('POST', '/users', u),
-  update: (id, patch) => request('PATCH', `/users/${id}`, patch),
-  remove: (id) => request('DELETE', `/users/${id}`),
-}
+const resource = (path) => ({
+  list: () => request('GET', path),
+  create: (body) => request('POST', path, body),
+  update: (id, patch) => request('PATCH', `${path}/${id}`, patch),
+  remove: (id) => request('DELETE', `${path}/${id}`),
+})
+
+export const users = resource('/users')
+export const courseTypes = resource('/course-types')
+export const courses = resource('/courses')
+
+// Enrollments are create/delete only.
+const { list, create, remove } = resource('/enrollments')
+export const enrollments = { list, create, remove }

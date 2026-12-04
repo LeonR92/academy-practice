@@ -2,10 +2,8 @@ package users
 
 import (
 	"backend/shared"
-	"encoding/json"
 	"errors"
 	"net/http"
-	"strconv"
 
 	"gorm.io/gorm"
 )
@@ -22,20 +20,10 @@ func fail(w http.ResponseWriter, err error, fallback string) {
 	}
 }
 
-func pathID(w http.ResponseWriter, r *http.Request) (uint, bool) {
-	id, err := strconv.ParseUint(r.PathValue("id"), 10, 32)
-	if err != nil {
-		http.Error(w, "Invalid id", http.StatusBadRequest)
-		return 0, false
-	}
-	return uint(id), true
-}
-
 func CreateUserHandler(db *gorm.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req CreateUserRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, "Invalid request", http.StatusBadRequest)
+		if !shared.Decode(w, r, &req) {
 			return
 		}
 		if req.Name == "" || req.Email == "" {
@@ -70,13 +58,12 @@ func GetAllUsersHandler(db *gorm.DB) http.HandlerFunc {
 
 func UpdateUserHandler(db *gorm.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		id, ok := pathID(w, r)
+		id, ok := shared.PathID(w, r)
 		if !ok {
 			return
 		}
 		var req UpdateUserRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, "Invalid request", http.StatusBadRequest)
+		if !shared.Decode(w, r, &req) {
 			return
 		}
 		if (req.Name != nil && *req.Name == "") || (req.Email != nil && *req.Email == "") {
@@ -95,11 +82,15 @@ func UpdateUserHandler(db *gorm.DB) http.HandlerFunc {
 
 func DeleteUserHandler(db *gorm.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		id, ok := pathID(w, r)
+		id, ok := shared.PathID(w, r)
 		if !ok {
 			return
 		}
 		if err := deleteUser(db, id); err != nil {
+			if errors.Is(err, gorm.ErrForeignKeyViolated) {
+				http.Error(w, "user still has enrollments", http.StatusConflict)
+				return
+			}
 			fail(w, err, "Failed to delete user")
 			return
 		}

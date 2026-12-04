@@ -1,8 +1,9 @@
 package main
 
 import (
-	"backend/internal/server"
+	"backend/internal/router"
 	"backend/internal/web"
+	"backend/migrations"
 	database "backend/shared"
 	"log"
 	"net/http"
@@ -20,7 +21,7 @@ func main() {
 	}
 	defer sqlDB.Close()
 
-	if err := db.AutoMigrate(server.Models...); err != nil {
+	if err := migrations.Up(sqlDB); err != nil {
 		log.Fatal("Migration failed: ", err)
 	}
 
@@ -31,7 +32,7 @@ func main() {
 
 	// API under /api/, everything else is the embedded frontend.
 	root := http.NewServeMux()
-	root.Handle("/api/", server.NewRouter(db))
+	root.Handle("/api/", router.NewRouter(db))
 	root.Handle("/", web.Handler())
 
 	log.Println("Server running on", addr)

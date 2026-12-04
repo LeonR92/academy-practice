@@ -16,11 +16,23 @@ func TestDatabaseOutage(t *testing.T) {
 		{"list", "GET", "/users", nil},
 		{"update", "PATCH", "/users/1", `{"name":"Zed"}`},
 		{"delete", "DELETE", "/users/1", nil},
+		{"create course type", "POST", "/course-types", `{"description":"W"}`},
+		{"list course types", "GET", "/course-types", nil},
+		{"update course type", "PATCH", "/course-types/1", `{"description":"S"}`},
+		{"delete course type", "DELETE", "/course-types/1", nil},
+		{"create course", "POST", "/courses", `{"name":"Go","course_type_id":1}`},
+		{"list courses", "GET", "/courses", nil},
+		{"get course", "GET", "/courses/1", nil},
+		{"update course", "PATCH", "/courses/1", `{"name":"Rust"}`},
+		{"delete course", "DELETE", "/courses/1", nil},
+		{"create enrollment", "POST", "/enrollments", `{"user_id":1,"course_id":1}`},
+		{"list enrollments", "GET", "/enrollments", nil},
+		{"delete enrollment", "DELETE", "/enrollments/1", nil},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			c := newClient(t)
-			createUser(c, "Seed", "seed@x.com") // so id 1 exists before the outage
+			seed(c) // so id 1 exists for every entity before the outage
 			c.breakDB()
 
 			r := c.expect(c.do(tc.method, tc.path, tc.body), 500)
